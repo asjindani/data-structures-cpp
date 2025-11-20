@@ -47,21 +47,18 @@ public:
     std::vector<int> getPath(int s, int t) {
         std::vector<int> parent(n);
         if (parents.count(s))
-            parent = parents[s];
+            return getPath(s, t, parents[s]);
         else if (edgeTos.count(s))
-            parent = edgeTos[s];
+            return getPath(s, t, edgeTos[s]);
         else
             throw std::runtime_error("Run DFS or BFS before getPath");
-        std::vector<int> path;
+    }
 
-        while (t != s) {
-            path.push_back(t);
-            t = parent[t];
-        }
-        
-        path.push_back(t);
-        std::reverse(path.begin(), path.end());
-        return path;
+    std::vector<int> getShortestPath(int s, int t) {
+        if (edgeTos.count(s))
+            return getPath(s, t, edgeTos[s]);
+        else
+            throw std::runtime_error("Run BFS first to evaluate path");
     }
 
     std::forward_list<int> adj(int v) const {
@@ -109,5 +106,18 @@ private:
                 dfs(w, marked, parent);
             }
         }
+    }
+
+    std::vector<int> getPath(int s, int t, std::vector<int>& parent) {
+        std::vector<int> path;
+
+        while (t != s) {
+            path.push_back(t);
+            t = parent[t];
+        }
+        
+        path.push_back(t);
+        std::reverse(path.begin(), path.end());
+        return path;
     }
 };
