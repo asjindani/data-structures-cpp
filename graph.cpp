@@ -26,11 +26,11 @@ int main() {
     graph.connect(1, 2);
     graph.connect(2, 0);
 
-    graph.dfs(0);
-    graph.bfs(0);
+    auto dfs = graph.dfs(0);
+    auto bfs = graph.bfs(0);
 
-    std::cout << "Path: ";
-    for (int v : graph.getPath(0, 2))
+    std::cout << "Deepest Path: ";
+    for (int v : graph.getDeepestPath(0, 2))
         std::cout << v << " -> ";
     std::cout << "\b\b\b  \n";
 

@@ -10,117 +10,130 @@
 
 #include "Graph.hpp"
 
+using flist = std::forward_list<int>;
+
 class DiGraph : public Graph {
+    const int n; // number of vertices
+    std::vector<flist> list; // adjacency list
 
-    // Vertex Count
-    const int n;
-
-    // Adjacency List
-    std::vector<std::forward_list<int>> list;
-
-    std::map<int, std::vector<bool>> visits;
-    std::map<int, std::vector<int>> parents;
-    std::map<int, std::vector<int>> edgeTos;
+    void validateVertex(int v) const;
+    void dfs(int v, GraphSearch& search) const;
+    std::vector<int> getPath(int s, int t, const std::vector<int>& parent) const;
 
 public:
-
     DiGraph(int n) : n(n), list(n) {}
 
-    void connect(int v, int w) override {
-        validateVertex(v);
-        validateVertex(w);
-        list[v].push_front(w);
+    // Getter Functions
+    size_t size() const override;
+    flist adjTo(int v) const;
+
+    void connect(int v, int w) override;
+
+    // Searching Algorithms
+    GraphSearch dfs(int s) const;
+    GraphSearch bfs(int s, std::function<void(int, int)> callback = {}) const override;
+
+    inline std::vector<int> getPathDFS(int s, int t, const GraphSearch& search) {
+        return getPath(s, t, search.parent);
     }
 
-    size_t size() const override {
-        return n;
+    inline std::vector<int> getPathBFS(int s, int t, const GraphSearch& search) {
+        return getPath(s, t, search.parent);
     }
 
-    std::vector<int> dfs(int s) {
-        std::vector<bool> marked(n, false);
-        std::vector<int> parent(n, -1);
-        dfs(s, marked, parent);
-        visits[s] = marked;
-        parents[s] = parent;
-        return parent;
+    inline std::vector<int> getDeepestPath(int s, int t) {
+        auto search = dfs(s);
+        return getPath(s, t, search.parent);
     }
 
-    std::vector<int> getPath(int s, int t) {
-        std::vector<int> parent(n);
-        if (parents.count(s))
-            return getPath(s, t, parents[s]);
-        else if (edgeTos.count(s))
-            return getPath(s, t, edgeTos[s]);
-        else
-            throw std::runtime_error("Run DFS or BFS before getPath");
-    }
-
-    std::vector<int> getShortestPath(int s, int t) {
-        if (edgeTos.count(s))
-            return getPath(s, t, edgeTos[s]);
-        else
-            throw std::runtime_error("Run BFS first to evaluate path");
-    }
-
-    std::forward_list<int> adj(int v) const {
-        return list[v];
-    }
-
-    void bfs(int s, std::function<void(int, int)> callback = {}) override {
-        std::vector<bool> marked(n, false);
-        std::vector<int> edgeTo(n);
-        std::vector<int> distTo(n);
-        std::queue<int> queue;
-
-        marked[s] = true;
-        queue.push(s);
-        distTo[s] = 0;
-
-        while (!queue.empty()) {
-            int v = queue.front();
-            queue.pop();
-            for (int w : adj(v)) {
-                if (callback)
-                    callback(v, w);
-                if (!marked[w]) {
-                    queue.push(w);
-                    marked[w] = true;
-                    edgeTo[w] = v;
-                    distTo[w] = distTo[v] + 1;
-                }
-            }
-        }
-
-        edgeTos[s] = edgeTo;
-    }
-
-private:
-
-    void validateVertex(int v) const {
-        if (v < 0 || v >= n)
-            throw std::runtime_error("Invalid vertex");
-    }
-
-    void dfs(int v, std::vector<bool>& marked, std::vector<int>& parent) {
-        marked[v] = true;
-        for (int w : adj(v)) {
-            if (!marked[w]) {
-                parent[w] = v;
-                dfs(w, marked, parent);
-            }
-        }
-    }
-
-    std::vector<int> getPath(int s, int t, std::vector<int>& parent) {
-        std::vector<int> path;
-
-        while (t != s) {
-            path.push_back(t);
-            t = parent[t];
-        }
-        
-        path.push_back(t);
-        std::reverse(path.begin(), path.end());
-        return path;
+    inline std::vector<int> getShortestPath(int s, int t) {
+        auto search = bfs(s);
+        return getPath(s, t, search.parent);
     }
 };
+
+// Retrieve adjacency list
+flist DiGraph::adjTo(int v) const {
+    return list[v];
+}
+
+// Connect two vertices by an edge
+void DiGraph::connect(int v, int w) {
+    validateVertex(v);
+    validateVertex(w);
+    list[v].push_front(w);
+}
+
+// Get the number of vertices
+size_t DiGraph::size() const {
+    return n;
+}
+
+void DiGraph::validateVertex(int v) const {
+    if (v < 0 || v >= n)
+        throw std::runtime_error("Invalid vertex");
+}
+
+// DFS Public API
+GraphSearch DiGraph::dfs(int s) const {
+    GraphSearch search(n, s);
+    dfs(s, search);
+    return search;
+}
+
+// DFS Recursive Helper
+void DiGraph::dfs(int v, GraphSearch& search) const {
+    search.marked[v] = true;
+    for (int w : adjTo(v)) {
+        if (!search.marked[w]) {
+            search.parent[w] = v;
+            dfs(w, search);
+        }
+    }
+}
+
+std::vector<int> DiGraph::getPath(int s, int t, const std::vector<int>& parent) const {
+    std::vector<int> path;
+
+    while (t != s) {
+        path.push_back(t);
+        t = parent[t];
+    }
+    
+    path.push_back(t);
+    std::reverse(path.begin(), path.end());
+    return path;
+}
+
+GraphSearch DiGraph::bfs(int s, std::function<void(int, int)> callback) const {
+    GraphSearch search(n, s);
+    std::queue<int> queue;
+
+    search.marked[s] = true;
+    queue.push(s);
+    search.distance[s] = 0;
+
+    while (!queue.empty()) {
+        // Get and pop vertex v
+        int v = queue.front();
+        queue.pop();
+
+        // For each w adjacent to v
+        for (int w : adjTo(v)) {
+
+            // Do tasks
+            if (callback)
+                callback(v, w);
+            
+            // Add new visit to w
+            if (!search.marked[w]) {
+                queue.push(w);
+                search.marked[w] = true;
+                search.parent[w] = v;
+                search.distance[w] = search.distance[v] + 1;
+            }
+        }
+    }
+
+    return search;
+}
