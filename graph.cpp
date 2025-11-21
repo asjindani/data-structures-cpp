@@ -1,5 +1,5 @@
 #include "Graph/DiGraph.hpp"
-#include "Graph/BiGraph.hpp"
+#include "Graph/UndirectedGraph.hpp"
 
 int main() {
     DiGraph graph(3);

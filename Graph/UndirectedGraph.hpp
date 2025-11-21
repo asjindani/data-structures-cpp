@@ -2,9 +2,9 @@
 
 #include "DiGraph.hpp"
 
-class BiGraph : public DiGraph {
+class UndirectedGraph : public DiGraph {
 public:
-    BiGraph(int n) : DiGraph(n) {}
+    UndirectedGraph(int n) : DiGraph(n) {}
     void connect(int v, int w) {
         DiGraph::connect(v, w);
         DiGraph::connect(w, v);
