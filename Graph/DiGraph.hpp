@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <map>
 #include <queue>
+#include <functional>
 
 #include "Graph.hpp"
 
@@ -65,7 +66,7 @@ public:
         return list[v];
     }
 
-    void bfs(int s) {
+    void bfs(int s, std::function<void(int, int)> callback = {}) override {
         std::vector<bool> marked(n, false);
         std::vector<int> edgeTo(n);
         std::vector<int> distTo(n);
@@ -79,6 +80,8 @@ public:
             int v = queue.front();
             queue.pop();
             for (int w : adj(v)) {
+                if (callback)
+                    callback(v, w);
                 if (!marked[w]) {
                     queue.push(w);
                     marked[w] = true;
